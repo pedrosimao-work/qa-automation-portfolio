@@ -20,12 +20,10 @@ jobs:
         with:
           python-version: "3.11"
 
-      # TODO: Install dependencies
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements-dev.txt
 
-      # TODO: Run pytest
       - name: Run pytest
         run: python -m pytest -v
