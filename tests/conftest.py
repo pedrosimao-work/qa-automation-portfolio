@@ -2,6 +2,9 @@ from collections.abc import Iterator
 from pathlib import Path
 from decimal import Decimal
 
+from fastapi.testclient import TestClient
+from app.products_api import app, products
+
 import pytest
 
 
@@ -23,3 +26,10 @@ def raw_price(price_file: Path) -> str:
 @pytest.fixture(scope="module")
 def expected_valid_price():
     return Decimal("19.99")
+
+
+@pytest.fixture
+def client():
+    products.clear()
+    yield TestClient(app)
+    products.clear()
