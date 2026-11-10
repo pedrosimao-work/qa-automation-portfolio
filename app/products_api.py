@@ -1,10 +1,46 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 app = FastAPI()
 
 # Local, in-memory test storage
 products: list[dict] = []
+
+# Demonstration credentials for local testing only
+DEMO_TOKEN_ROLES = {
+    "demo-editor-token": "editor",
+    "demo-viewer-token": "viewer",
+}
+
+bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def require_editor(
+        credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+) -> None:
+    # Reject requests without a Bearer token
+    if credentials is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Authentication required",
+        )
+
+    # Reject unrecognized Bearer token
+    role = DEMO_TOKEN_ROLES.get(credentials.credentials)
+
+    if role is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid authentication token",
+        )
+
+    # Reject authenticated users without editor permissions
+    if role != "editor":
+        raise HTTPException(
+            status_code=403,
+            detail="Insufficient permissions",
+        )
 
 
 class ProductIn(BaseModel):
@@ -27,8 +63,19 @@ class ProductIn(BaseModel):
 def get_products():
     return products
 
+@app.get("/products/{id}")
+def get_product_by_id(id: int):
+    product = next((product for product in products if product["id"] == id), None)
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+    return product
 
-@app.post("/products", status_code=201)
+
+@app.post(
+    "/products",
+    status_code=201,
+    dependencies=[Depends(require_editor)],
+)
 def create_product(product: ProductIn):
     if any(item["sku"] == product.sku for item in products):
         raise HTTPException(

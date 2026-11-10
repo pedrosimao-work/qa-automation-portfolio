@@ -33,3 +33,10 @@ def client():
     products.clear()
     yield TestClient(app)
     products.clear()
+
+
+@pytest.fixture
+def editor_headers():
+    return {
+        "Authorization": "Bearer demo-editor-token"
+    }
