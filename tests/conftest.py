@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 from app.products_api import app, products
 
 import pytest
+import sqlite3
 
 
 @pytest.fixture(scope="function")
@@ -40,3 +41,31 @@ def editor_headers():
     return {
         "Authorization": "Bearer demo-editor-token"
     }
+
+
+@pytest.fixture
+def products_db() -> Iterator[sqlite3.Connection]:
+    connection = sqlite3.connect(":memory:")
+    connection.row_factory = sqlite3.Row
+
+    connection.executescript("""
+        CREATE TABLE products (
+            id INTEGER PRIMARY KEY,
+            name TEXT NOT NULL,
+            price_cents INTEGER NOT NULL,
+            active INTEGER NOT NULL
+        );
+
+        INSERT INTO products (id, name, price_cents, active)
+        VALUES
+            (1, 'Keyboard', 4999, 1),
+            (2, 'Mouse', 1999, 1),
+            (3, 'Monitor', 15999, 1),
+            (4, 'Webcam', 3999, 0),
+            (5, 'Headset', 7999, 1),
+            (6, 'USB Cable', 999, 0);
+    """)
+
+    yield connection
+
+    connection.close()
